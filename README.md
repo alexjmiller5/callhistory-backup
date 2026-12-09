@@ -88,6 +88,19 @@ screentime-backup's 05:00 on the same machine). Wall-clock anchored: a slot
 missed while the machine is asleep/off fires once on the next wake instead of
 drifting. Change via the module's `weekday`/`hour`/`minute` options.
 
+For monitoring, set `services.callhistory-backup.healthcheckUrlCommand` to the
+argv of a secure supplier for this job's own private HTTPS endpoint. Keep its
+value out of Nix and command arguments. Only the launchd job receives the
+supplier. The check reports a fresh, readable and integrity-checked Apple
+snapshot. The backup log also reports WhatsApp and Biome coverage. An expected
+but unavailable WhatsApp database (`installWhatsApp = true`), or a partial or
+failed capture of an available auxiliary source, suppresses the signal.
+Optional sources that are genuinely absent are logged as unavailable. This
+does not establish source iCloud freshness or a remote restore. A ping or
+supplier failure leaves the backup intact and does not change its exit status.
+Use `python3 -B -m unittest discover -s tests` to exercise the weekly path
+with synthetic SQLite files and a local HTTPS receiver on macOS.
+
 ## Reading a snapshot
 
 ```sh

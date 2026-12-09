@@ -15,6 +15,9 @@ let
   appInstallPath = "/Applications/CallHistoryBackup.app";
 
   script = pkgs.writeScript "callhistory-backup.sh" (builtins.readFile ../callhistory-backup.sh);
+  heartbeatSupplier = pkgs.writeShellScript "callhistory-backup-heartbeat-url" ''
+    exec ${pkgs.coreutils}/bin/timeout --kill-after=1 5 ${lib.escapeShellArgs cfg.healthcheckUrlCommand}
+  '';
 
   # TCC evaluates the grant's designated requirement against the PROCESS's main
   # executable. A shebang script as CFBundleExecutable runs as /bin/zsh, which
@@ -75,6 +78,12 @@ in
         machine → iPhone → Settings → Linked Devices).
       '';
     };
+
+    healthcheckUrlCommand = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Optional argv returning this backup's private heartbeat URL. Keep the URL out of argv and out of the Nix store.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -122,6 +131,10 @@ in
       serviceConfig = {
         Label = label;
         ProgramArguments = [ "${appInstallPath}/Contents/MacOS/callhistory-backup" ];
+        EnvironmentVariables = lib.optionalAttrs cfg.installWhatsApp { CHB_EXPECT_WHATSAPP = "1"; }
+          // lib.optionalAttrs (cfg.healthcheckUrlCommand != [ ]) {
+            CHB_HEALTHCHECK_URL_COMMAND = toString heartbeatSupplier;
+          };
         # Wall-clock anchored; a slot missed while asleep/off fires once on wake.
         StartCalendarInterval = [ { Weekday = cfg.weekday; Hour = cfg.hour; Minute = cfg.minute; } ];
         RunAtLoad = false;
