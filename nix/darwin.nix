@@ -122,10 +122,16 @@ in
       fi
 
       echo "installing ${appInstallPath}..."
+      # Sign a staged copy, then copy it into place as fresh files: a binary
+      # changed after it was copied keeps a stale cached signature, and its
+      # first launch dies with OS_REASON_CODESIGNING.
+      /bin/rm -rf "${appInstallPath}.new"
+      /bin/cp -R ${appBundle} "${appInstallPath}.new"
+      /bin/chmod -R u+w "${appInstallPath}.new"
+      /usr/bin/codesign --force --identifier ${label} --sign ${signingIdentity} "${appInstallPath}.new"
       /bin/rm -rf ${appInstallPath}
-      /bin/cp -R ${appBundle} ${appInstallPath}
-      /bin/chmod -R u+w ${appInstallPath}
-      /usr/bin/codesign --force --identifier ${label} --sign ${signingIdentity} ${appInstallPath}
+      /usr/bin/ditto "${appInstallPath}.new" ${appInstallPath}
+      /bin/rm -rf "${appInstallPath}.new"
     '';
 
     launchd.user.agents.callhistory-backup = {
