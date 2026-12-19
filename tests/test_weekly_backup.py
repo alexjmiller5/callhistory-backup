@@ -188,6 +188,20 @@ class WeeklyBackupTest(unittest.TestCase):
         self.assertEqual(self.seen, [(SECRET_PATH, b"")])
         self.assertIn("coverage: apple=verified whatsapp=verified biome=verified", logs)
 
+    def test_wal_mode_whatsapp_sources_verify(self):
+        self.apple()
+        self.sql(
+            self.whatsapp / "CallHistory.sqlite",
+            "PRAGMA journal_mode=WAL; CREATE TABLE ZWACDCALLEVENT(ZDATE);",
+        )
+        self.sql(
+            self.whatsapp / "LID.sqlite",
+            "PRAGMA journal_mode=WAL; CREATE TABLE mapping(x);",
+        )
+        result, logs = self.run_job()
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("whatsapp=verified", logs)
+
     def test_unreadable_biome_input_cannot_look_complete(self):
         self.apple()
         self.biome.mkdir(parents=True)

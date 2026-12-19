@@ -18,9 +18,10 @@ mkdir -p "$RUN_DIR" "$(/usr/bin/dirname "$LOG_FILE")"
 
 log() { print -r -- "[$(/bin/date '+%Y-%m-%d %H:%M:%S')] $*" >> "$LOG_FILE"; }
 
+# No -readonly: a WAL-mode copy has no -shm yet and cannot be opened read-only.
 sqlite_integrity_ok() {
   local check
-  check="$(/usr/bin/sqlite3 -readonly "$1" 'PRAGMA quick_check;' 2>/dev/null)" &&
+  check="$(/usr/bin/sqlite3 "$1" 'PRAGMA quick_check;' 2>/dev/null)" &&
     [[ "$check" == ok ]]
 }
 
