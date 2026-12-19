@@ -39,6 +39,7 @@ let
   '';
 in
 {
+  imports = [ ./manual-steps.nix ];
   options.services.callhistory-backup = {
     enable = lib.mkEnableOption "the weekly call history backup agent";
 
