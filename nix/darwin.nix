@@ -122,22 +122,20 @@ in
       fi
 
       echo "installing ${appInstallPath}..."
-      # Sign a staged copy, then copy it into place as fresh files: a binary
-      # changed after it was copied keeps a stale cached signature, and its
-      # first launch dies with OS_REASON_CODESIGNING.
-      /bin/rm -rf "${appInstallPath}.new"
-      /bin/cp -R ${appBundle} "${appInstallPath}.new"
-      /bin/chmod -R u+w "${appInstallPath}.new"
-      /usr/bin/codesign --force --identifier ${label} --sign ${signingIdentity} "${appInstallPath}.new"
       /bin/rm -rf ${appInstallPath}
-      /usr/bin/ditto "${appInstallPath}.new" ${appInstallPath}
-      /bin/rm -rf "${appInstallPath}.new"
+      /bin/cp -R ${appBundle} ${appInstallPath}
+      /bin/chmod -R u+w ${appInstallPath}
+      /usr/bin/codesign --force --identifier ${label} --sign ${signingIdentity} ${appInstallPath}
     '';
 
     launchd.user.agents.callhistory-backup = {
       serviceConfig = {
         Label = label;
         ProgramArguments = [ "${appInstallPath}/Contents/MacOS/callhistory-backup" ];
+        # Changes with the app, so the plist changes too and the switch reloads the
+        # agent; that makes macOS re-register the new signature before the next
+        # launch instead of killing it with a Launch Constraint Violation.
+        EnvironmentVariables.APP_BUNDLE_SOURCE = "${appBundle}";
         EnvironmentVariables = lib.optionalAttrs cfg.installWhatsApp { CHB_EXPECT_WHATSAPP = "1"; }
           // lib.optionalAttrs (cfg.healthcheckUrlCommand != [ ]) {
             CHB_HEALTHCHECK_URL_COMMAND = toString heartbeatSupplier;
