@@ -135,8 +135,7 @@ in
         # Changes with the app, so the plist changes too and the switch reloads the
         # agent; that makes macOS re-register the new signature before the next
         # launch instead of killing it with a Launch Constraint Violation.
-        EnvironmentVariables.APP_BUNDLE_SOURCE = "${appBundle}";
-        EnvironmentVariables = lib.optionalAttrs cfg.installWhatsApp { CHB_EXPECT_WHATSAPP = "1"; }
+        EnvironmentVariables = { APP_BUNDLE_SOURCE = "${appBundle}"; } // lib.optionalAttrs cfg.installWhatsApp { CHB_EXPECT_WHATSAPP = "1"; }
           // lib.optionalAttrs (cfg.healthcheckUrlCommand != [ ]) {
             CHB_HEALTHCHECK_URL_COMMAND = toString heartbeatSupplier;
           };
