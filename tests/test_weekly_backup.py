@@ -25,7 +25,9 @@ class WeeklyBackupTest(unittest.TestCase):
             / "Library/Application Support/CallHistoryDB/CallHistory.storedata"
         )
         self.archive = (
-            self.home / "Documents/call-history-backups" / date.today().isoformat()
+            self.home
+            / "Library/Application Support/callhistory-backup/snapshots"
+            / date.today().isoformat()
         )
         self.whatsapp = (
             self.home / "Library/Group Containers/group.net.whatsapp.WhatsApp.shared"
@@ -134,6 +136,26 @@ class WeeklyBackupTest(unittest.TestCase):
         self.assertIn(
             "coverage: apple=verified whatsapp=not-available biome=not-available", logs
         )
+
+    def test_post_run_sees_the_snapshot_before_the_heartbeat(self):
+        self.apple()
+        self.env["CHB_BACKUP_DIR"] = str(self.home / "chosen")
+        self.env["CHB_POST_RUN"] = f'ls "$CHB_BACKUP_DIR"/* > "{self.home}/seen"'
+        result, logs = self.run_job()
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("callhistory.db.gz", (self.home / "seen").read_text())
+        self.assertIn("post-run OK", logs)
+        self.assertEqual(len(self.seen), 1)
+        self.assertFalse(self.archive.exists())
+
+    def test_failed_post_run_fails_the_run_and_withholds_the_heartbeat(self):
+        self.apple()
+        self.env["CHB_POST_RUN"] = "exit 3"
+        result, logs = self.run_job()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("post-run failed", logs)
+        self.assertFalse(self.seen)
+        self.assertTrue((self.archive / "callhistory.db.gz").exists())
 
     def test_stale_gzip_cannot_hide_failed_backup(self):
         self.archive.mkdir(parents=True)

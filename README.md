@@ -9,7 +9,8 @@ Apple retains only a limited window of call history in
 `~/Library/Application Support/CallHistoryDB/CallHistory.storedata`; these
 snapshots are what preserve long-term history.
 
-Each run lands in `~/Documents/call-history-backups/<YYYY-MM-DD>/`:
+Each run lands in `~/Library/Application Support/callhistory-backup/snapshots/<YYYY-MM-DD>/`
+(`backupDir`, env `CHB_BACKUP_DIR`):
 
 - `callhistory.db.gz` — consistent SQLite snapshot (via `sqlite3 .backup`,
   WAL-safe) of CallHistoryDB, with a self-check log line (call count + date
@@ -28,6 +29,10 @@ Each run lands in `~/Documents/call-history-backups/<YYYY-MM-DD>/`:
   them. Captured only where WhatsApp is installed, linked, and running
   (warn-skipped elsewhere); on the mini a keep-alive agent in nix-config keeps
   WhatsApp open so the log stays synced.
+
+`postRun` (env `CHB_POST_RUN`) runs a command after each snapshot with
+`CHB_BACKUP_DIR` set, e.g. to upload the files and remove the local copies. A
+failure fails the run and withholds the heartbeat.
 
 The run log is `~/Library/Logs/callhistory-backup.log`.
 
@@ -104,7 +109,7 @@ with synthetic SQLite files and a local HTTPS receiver on macOS.
 ## Reading a snapshot
 
 ```sh
-gunzip -k -c ~/Documents/call-history-backups/<date>/callhistory.db.gz > /tmp/ch.db
+gunzip -k -c ~/Library/Application\ Support/callhistory-backup/snapshots/<date>/callhistory.db.gz > /tmp/ch.db
 sqlite3 /tmp/ch.db "SELECT datetime(ZDATE+978307200,'unixepoch','localtime') AS at,
                            ZADDRESS, ZDURATION, ZANSWERED, ZCALLTYPE
                     FROM ZCALLRECORD ORDER BY ZDATE DESC LIMIT 20;"

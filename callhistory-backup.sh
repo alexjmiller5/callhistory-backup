@@ -7,7 +7,7 @@
 
 set -euo pipefail
 
-BACKUP_DIR="$HOME/Documents/call-history-backups"
+BACKUP_DIR="${CHB_BACKUP_DIR:-$HOME/Library/Application Support/callhistory-backup/snapshots}"
 SOURCE_DB="$HOME/Library/Application Support/CallHistoryDB/CallHistory.storedata"
 LOG_FILE="$HOME/Library/Logs/callhistory-backup.log"
 DATE="$(/bin/date +%Y-%m-%d)"
@@ -135,11 +135,25 @@ else
   log "WARN: Siri.Remembers.CallHistory stream not found, skipping"
 fi
 
+# Optional hook (CHB_POST_RUN): a command run once the snapshot is written, with
+# CHB_BACKUP_DIR set - e.g. one that uploads the files and removes the local copies.
+post_run_status=ok
+if [[ -n "${CHB_POST_RUN:-}" ]]; then
+  if CHB_BACKUP_DIR="$BACKUP_DIR" /bin/sh -c "$CHB_POST_RUN" >> "$LOG_FILE" 2>&1; then
+    log "post-run OK"
+  else
+    log "ERROR: post-run failed (rc=$?)"
+    post_run_status=failed
+  fi
+fi
+
 log "coverage: apple=$apple_status whatsapp=$whatsapp_status biome=$biome_status"
 if [[ -n "${CHB_HEALTHCHECK_URL_COMMAND:-}" && "$apple_status" == verified &&
+  "$post_run_status" == ok &&
   "$whatsapp_status" != partial && "$whatsapp_status" != expected-unavailable &&
   "$biome_status" != partial ]]; then
   ping_heartbeat
 fi
 
 log "=== run end ==="
+[[ "$post_run_status" == ok ]]

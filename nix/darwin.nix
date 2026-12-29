@@ -80,6 +80,23 @@ in
       '';
     };
 
+    backupDir = lib.mkOption {
+      type = lib.types.str;
+      default = "/Users/${cfg.user}/Library/Application Support/callhistory-backup/snapshots";
+      defaultText = lib.literalExpression ''"/Users/''${user}/Library/Application Support/callhistory-backup/snapshots"'';
+      description = "Folder that receives one dated folder per run.";
+    };
+
+    postRun = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = ''
+        Shell command run after each snapshot, with CHB_BACKUP_DIR set, e.g. to
+        upload the files and remove the local copies. A failure fails the run
+        and withholds the heartbeat.
+      '';
+    };
+
     healthcheckUrlCommand = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -135,7 +152,8 @@ in
         # Changes with the app, so the plist changes too and the switch reloads the
         # agent; that makes macOS re-register the new signature before the next
         # launch instead of killing it with a Launch Constraint Violation.
-        EnvironmentVariables = { APP_BUNDLE_SOURCE = "${appBundle}"; } // lib.optionalAttrs cfg.installWhatsApp { CHB_EXPECT_WHATSAPP = "1"; }
+        EnvironmentVariables = { APP_BUNDLE_SOURCE = "${appBundle}"; CHB_BACKUP_DIR = cfg.backupDir; }
+          // lib.optionalAttrs (cfg.postRun != "") { CHB_POST_RUN = cfg.postRun; } // lib.optionalAttrs cfg.installWhatsApp { CHB_EXPECT_WHATSAPP = "1"; }
           // lib.optionalAttrs (cfg.healthcheckUrlCommand != [ ]) {
             CHB_HEALTHCHECK_URL_COMMAND = toString heartbeatSupplier;
           };
