@@ -1,0 +1,27 @@
+[project]
+name = "callhistory-loader"
+version = "0.1.0"
+description = "Loads archived call-history snapshots into a soma calls table"
+requires-python = ">=3.13"
+dependencies = [
+    "ccl-segb",
+    "httpx>=0.28",
+]
+
+[dependency-groups]
+dev = [
+    "modal>=1.0",
+    "pytest>=8.3",
+    "ruff>=0.9",
+]
+
+[tool.uv.sources]
+ccl-segb = { git = "https://github.com/cclgroupltd/ccl-segb", rev = "23c3f7d3d969a79627b738ba0a2486c31d675753" }
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+src = ["src", "tests"]
+line-length = 100

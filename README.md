@@ -117,3 +117,15 @@ sqlite3 /tmp/ch.db "SELECT datetime(ZDATE+978307200,'unixepoch','localtime') AS 
 
 `ZDATE` is Mac Absolute Time (seconds since 2001-01-01 UTC) — add `978307200`
 for Unix epoch. `ZCALLTYPE`: 1 = phone, 8 = FaceTime video, 16 = FaceTime audio.
+
+## Loader
+
+`loader/` turns the archived snapshots into one row per call in a soma `calls`
+table. It merges Apple's, WhatsApp's and Siri's records of the same call by call
+id, links each call to People by number or email, and keeps every filled native
+field in `details`. Reruns write only rows that changed. `core.load.run(hub,
+prefix, days)` loads the last `days` days of snapshots, or all with `None`.
+
+```bash
+cd loader && uv run pytest && uv run ruff check .
+```
