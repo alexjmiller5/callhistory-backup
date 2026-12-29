@@ -123,8 +123,18 @@ for Unix epoch. `ZCALLTYPE`: 1 = phone, 8 = FaceTime video, 16 = FaceTime audio.
 `loader/` turns the archived snapshots into one row per call in a soma `calls`
 table. It merges Apple's, WhatsApp's and Siri's records of the same call by call
 id, links each call to People by number or email, and keeps every filled native
-field in `details`. Reruns write only rows that changed. `core.load.run(hub,
-prefix, days)` loads the last `days` days of snapshots, or all with `None`.
+field in `details`. Reruns write only rows that changed. A row deleted in soma stays deleted.
+
+It runs on Modal and has no schedule. `loader/app.py` is one endpoint: a `POST`
+with `Authorization: Bearer <TRIGGER_TOKEN>` loads the snapshots of the last 21
+days and answers with the counts, or fails. Call it from `postRun` after the
+upload, so a failed load fails the backup run and its heartbeat goes missing. A
+missed call is made up by the next one. For older snapshots, call
+`core.load.run(hub, prefix, days=None)` once.
+
+Settings come from the environment: `SOMA_HUB_URL`, `SOMA_HUB_TOKEN` (reads the
+snapshot prefix, `person_phones` and `person_emails`; reads and writes `calls`),
+`TRIGGER_TOKEN`, and optionally `ARCHIVE_PREFIX`. Pushing to main deploys.
 
 ```bash
 cd loader && uv run pytest && uv run ruff check .

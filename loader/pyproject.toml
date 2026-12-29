@@ -5,6 +5,7 @@ description = "Loads archived call-history snapshots into a soma calls table"
 requires-python = ">=3.13"
 dependencies = [
     "ccl-segb",
+    "fastapi>=0.170.4",
     "httpx>=0.28",
 ]
 

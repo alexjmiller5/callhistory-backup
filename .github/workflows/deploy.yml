@@ -1,0 +1,31 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths: [loader/**, .env.tpl, scripts/**, .github/workflows/deploy.yml]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+    defaults:
+      run:
+        working-directory: loader
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run ruff check . ../scripts && uv run ruff format --check . ../scripts && uv run pytest
+      - uses: 1Password/install-cli-action@v4
+      # By name on purpose: op-project-bootstrap creates the vault from these.
+      - uses: 1password/load-secrets-action@v2
+        with:
+          export-env: true
+        env:
+          MODAL_TOKEN_ID: op://Call History Backup/Call History Backup CI Modal Token/token-id
+          MODAL_TOKEN_SECRET: op://Call History Backup/Call History Backup CI Modal Token/token-secret
+      - name: Push app secrets to Modal
+        run: op inject -i ../.env.tpl | uv run ../scripts/sync_secrets.py callhistory-backup
+      - run: uv run modal deploy app.py
