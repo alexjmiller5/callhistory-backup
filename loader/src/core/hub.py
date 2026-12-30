@@ -51,15 +51,16 @@ class Hub:
             body["after"] = page["next_cursor"]
 
     def upsert(self, table: str, rows: list[dict], size: int = 100) -> None:
-        for i in range(0, len(rows), size):
+        todo = list(rows)
+        while todo:
             now = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-            batch = [{**r, "updated_at": now} for r in rows[i : i + size]]
-            columns = sorted(batch[0])
-            body = {"table": table, "columns": columns, "rows": batch}
+            batch = [{**r, "updated_at": now} for r in todo[:size]]
+            body = {"table": table, "columns": sorted(batch[0]), "rows": batch}
             rejected = self._send("POST", "/v1/rows/push", json=body).json()["rejected"]
             # An update costs the hub more than a new row, so a batch can be over its budget.
             late = {r["id"] for r in rejected if r.get("rule") == "write-budget"}
             if len(late) < len(rejected) or (late and size == 1):
                 raise RuntimeError(f"hub rejected {len(rejected)} rows of {table}: {rejected[:3]}")
+            todo = [r for r in todo[:size] if r["id"] in late] + todo[size:]
             if late:
-                self.upsert(table, [r for r in rows[i : i + size] if r["id"] in late], size // 2)
+                size //= 2
