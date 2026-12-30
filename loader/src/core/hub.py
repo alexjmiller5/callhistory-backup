@@ -19,9 +19,9 @@ class Hub:
 
     def _send(self, method: str, path: str, **kwargs) -> httpx.Response:
         # Every request here is a read or a repeatable upsert, so a retry is safe.
-        for attempt in range(4):
+        for attempt in range(6):
             response = self.http.request(method, path, **kwargs)
-            if response.status_code not in {429, 500, 502, 503, 504} or attempt == 3:
+            if response.status_code not in {429, 500, 502, 503, 504} or attempt == 5:
                 break
             time.sleep(2**attempt)
         response.raise_for_status()
