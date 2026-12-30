@@ -57,5 +57,9 @@ class Hub:
             columns = sorted(batch[0])
             body = {"table": table, "columns": columns, "rows": batch}
             rejected = self._send("POST", "/v1/rows/push", json=body).json()["rejected"]
-            if rejected:
+            # An update costs the hub more than a new row, so a batch can be over its budget.
+            late = {r["id"] for r in rejected if r.get("rule") == "write-budget"}
+            if len(late) < len(rejected) or (late and size == 1):
                 raise RuntimeError(f"hub rejected {len(rejected)} rows of {table}: {rejected[:3]}")
+            if late:
+                self.upsert(table, [r for r in rows[i : i + size] if r["id"] in late], size // 2)
