@@ -16,7 +16,7 @@ let
 
   script = pkgs.writeScript "callhistory-backup.sh" (builtins.readFile ../callhistory-backup.sh);
   heartbeatSupplier = pkgs.writeShellScript "callhistory-backup-heartbeat-url" ''
-    exec ${pkgs.coreutils}/bin/timeout --kill-after=1 5 ${lib.escapeShellArgs cfg.healthcheckUrlCommand}
+    exec ${pkgs.coreutils}/bin/timeout --kill-after=1 60 ${lib.escapeShellArgs cfg.healthcheckUrlCommand}
   '';
 
   # TCC evaluates the grant's designated requirement against the PROCESS's main

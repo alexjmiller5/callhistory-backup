@@ -33,7 +33,7 @@ ping_heartbeat() {
     return 0
   fi
   if ! status_code="$(print -r -- "url = \"$url\"" | /usr/bin/curl --disable --silent \
-      --proto '=https' --request POST --max-time 5 --output /dev/null \
+      --proto '=https' --request POST --max-time 30 --output /dev/null \
       --write-out '%{http_code}' --config - 2>/dev/null)" ||
     [[ "$status_code" != 2[0-9][0-9] ]]; then
     log "heartbeat ping failed"
