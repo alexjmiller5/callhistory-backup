@@ -14,7 +14,9 @@ def test_a_batch_over_the_write_budget_goes_out_again_in_smaller_parts():
         over = len(rows) > 3
         if not over:
             sent.extend(r["id"] for r in rows)
-        rule = [{"id": r["id"], "rule": "write-budget"} for r in rows] if over else []
+        rule = (
+            [{"id": r["id"], "rule": "validation", "retryable": True} for r in rows] if over else []
+        )
         return httpx.Response(200, json={"rejected": rule})
 
     hub = Hub("https://hub.test", "t", httpx.MockTransport(answer))

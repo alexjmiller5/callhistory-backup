@@ -57,8 +57,8 @@ class Hub:
             batch = [{**r, "updated_at": now} for r in todo[:size]]
             body = {"table": table, "columns": sorted(batch[0]), "rows": batch}
             rejected = self._send("POST", "/v1/rows/push", json=body).json()["rejected"]
-            # An update costs the hub more than a new row, so a batch can be over its budget.
-            late = {r["id"] for r in rejected if r.get("rule") == "write-budget"}
+            # A batch over the hub's write budget is retryable; the hub hides the rule from this token.
+            late = {r["id"] for r in rejected if r.get("retryable")}
             if len(late) < len(rejected) or (late and size == 1):
                 raise RuntimeError(f"hub rejected {len(rejected)} rows of {table}: {rejected[:3]}")
             todo = [r for r in todo[:size] if r["id"] in late] + todo[size:]
