@@ -15,12 +15,12 @@ jobs:
       run:
         working-directory: loader
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - run: uv run ruff check . ../scripts && uv run ruff format --check . ../scripts && uv run pytest
       - uses: 1Password/install-cli-action@v4
       # By name on purpose: op-project-bootstrap creates the vault from these.
-      - uses: 1password/load-secrets-action@v2
+      - uses: 1password/load-secrets-action@v5
         with:
           export-env: true
         env:
